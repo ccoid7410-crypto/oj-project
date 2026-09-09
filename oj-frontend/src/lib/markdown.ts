@@ -35,6 +35,14 @@ const inlineMath: TokenizerAndRendererExtension = {
 
 marked.use({ extensions: [blockMath, inlineMath], gfm: true, breaks: true });
 
+// setext(밑줄식) 제목 비활성화.
+// 문단 바로 아래 줄이 '---'이면 marked 기본 동작은 그 문단을 <h2>로 바꾼다.
+// 하지만 사용자는 '---'를 문단 구분선(가로줄)으로 쓰므로, 미리보기에서
+// 마지막을 뺀 모든 문단이 제목처럼 커지는 문제가 생겼다.
+// lheading 토크나이저를 꺼서 '문단 + <hr>'로 렌더링되게 한다.
+// ('# 제목' 같은 ATX 제목과 '===' 밑줄은 영향받지 않는다.)
+marked.use({ tokenizer: { lheading() { return undefined; } } });
+
 /**
  * 마크다운 + TeX를 소독된 HTML로 바꾼다.
  * 사용자 입력을 표시하므로 DOMPurify를 반드시 거친다.

@@ -41,6 +41,10 @@
 
   window.marked.use({ extensions: [blockMath, inlineMath], gfm: true, breaks: true });
 
+  // setext(밑줄식) 제목 비활성화: 문단 아래 줄이 '---'이면 그 문단이 <h2>가 되는
+  // marked 기본 동작을 끈다. 사용자는 '---'를 구분선으로 쓰므로 '문단 + <hr>'로 렌더링한다.
+  window.marked.use({ tokenizer: { lheading() { return undefined; } } });
+
   /** 마크다운+TeX 문자열을 소독된 HTML을 담은 div로 반환한다. */
   window.renderMarkdown = (content) => {
     const raw = window.marked.parse(content, { async: false });
