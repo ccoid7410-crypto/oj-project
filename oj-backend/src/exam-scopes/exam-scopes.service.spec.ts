@@ -35,7 +35,7 @@ describe('ExamScopesService', () => {
   });
 
   it('only lets hift edit exam scopes', async () => {
-    findUser.mockResolvedValue({ username: 'someone-else' });
+    findUser.mockResolvedValue({ isClubManager: false });
     await expect(
       service.update('scope-1', 'user-1', '1단원'),
     ).rejects.toBeInstanceOf(ForbiddenException);
@@ -43,7 +43,7 @@ describe('ExamScopesService', () => {
   });
 
   it('trims the scope when hift updates it', async () => {
-    findUser.mockResolvedValue({ username: 'hift' });
+    findUser.mockResolvedValue({ isClubManager: true });
     findUnique.mockResolvedValue({ id: 'scope-1' });
     update.mockResolvedValue({ id: 'scope-1', scope: '1단원' });
 
@@ -55,7 +55,7 @@ describe('ExamScopesService', () => {
   });
 
   it('reports a missing scope', async () => {
-    findUser.mockResolvedValue({ username: 'hift' });
+    findUser.mockResolvedValue({ isClubManager: true });
     findUnique.mockResolvedValue(null);
     await expect(
       service.update('missing', 'hift-id', ''),
@@ -63,7 +63,7 @@ describe('ExamScopesService', () => {
   });
 
   it('adds a subject at the end of the display order', async () => {
-    findUser.mockResolvedValue({ username: 'hift' });
+    findUser.mockResolvedValue({ isClubManager: true });
     findUnique.mockResolvedValue(null); // 중복 없음
     findFirst.mockResolvedValue({ displayOrder: 3 });
     create.mockResolvedValue({ id: 'new' });
@@ -90,7 +90,7 @@ describe('ExamScopesService', () => {
   });
 
   it('rejects a duplicate subject', async () => {
-    findUser.mockResolvedValue({ username: 'hift' });
+    findUser.mockResolvedValue({ isClubManager: true });
     findUnique.mockResolvedValue({ id: 'existing' });
     await expect(
       service.create('hift-id', {
@@ -104,7 +104,7 @@ describe('ExamScopesService', () => {
   });
 
   it('edits only the fields that were sent', async () => {
-    findUser.mockResolvedValue({ username: 'hift' });
+    findUser.mockResolvedValue({ isClubManager: true });
     findUnique.mockResolvedValue({
       id: 'scope-1',
       subject: '수학',

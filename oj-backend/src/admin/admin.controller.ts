@@ -17,6 +17,7 @@ import { diskStorage } from 'multer';
 import { randomUUID } from 'crypto';
 import {
   IsArray,
+  IsBoolean,
   IsDateString,
   IsEmail,
   IsIn,
@@ -75,6 +76,11 @@ class BanUserDto {
 class SetRoleDto {
   @IsIn(['USER', 'MEMBER', 'TEACHER', 'DEV', 'ADMIN'])
   role: 'USER' | 'MEMBER' | 'TEACHER' | 'DEV' | 'ADMIN';
+}
+
+class SetClubManagerDto {
+  @IsBoolean()
+  enabled: boolean;
 }
 
 class SetCustomTitleDto {
@@ -220,6 +226,14 @@ export class AdminController {
   @UseGuards(RootAdminGuard)
   setUserCustomTitle(@Param('id') id: string, @Body() dto: SetCustomTitleDto) {
     return this.users.setCustomTitle(id, dto.title);
+  }
+
+  // ---- 동아리 일정 승인·시험범위 편집 담당 지정/해제 ----
+  // 칭호와 마찬가지로 행에 귀속된 메인 관리자(isRootAdmin)만 바꿀 수 있다.
+  @Put('users/:id/club-manager')
+  @UseGuards(RootAdminGuard)
+  setUserClubManager(@Param('id') id: string, @Body() dto: SetClubManagerDto) {
+    return this.users.setClubManager(id, dto.enabled);
   }
 
   // ---- 계정 삭제 (활동 기록 포함, 되돌릴 수 없음) ----

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api, ApiError } from '../../api/client';
-import { loginHint } from '../../components/AccessGate';
+import { loginHint } from '../../lib/accessGate';
 import type { ContestDetail } from '../../api/types';
 import { DifficultyBadge } from '../../components/DifficultyBadge';
 import { useAuth } from '../../context/AuthContext';

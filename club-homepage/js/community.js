@@ -204,7 +204,12 @@ async function uploadEditorImage(file) {
     headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) },
     body: form,
   });
-  if (!res.ok) throw new Error("업로드 실패");
+  if (!res.ok) {
+    const body = await res.json().catch(() => null);
+    const error = new Error("업로드 실패");
+    if (body && typeof body.message === "string") error.userMessage = body.message;
+    throw error;
+  }
   const data = await res.json();
   return data.url || data.path || data.location;
 }

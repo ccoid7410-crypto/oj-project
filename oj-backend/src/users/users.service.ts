@@ -59,6 +59,8 @@ export class UsersService {
         rating: true,
         studentId: true,
         mustChangePassword: true,
+        isClubManager: true,
+        isRootAdmin: true,
         createdAt: true,
         bio: true,
         websites: true,
@@ -106,6 +108,7 @@ export class UsersService {
       where: {
         userId: user.id,
         status: 'ACCEPTED',
+        isVerification: false,
         problem: {
           status: 'PUBLISHED',
           NOT: { tags: { has: 'test' } },
@@ -352,7 +355,7 @@ export class UsersService {
     >`
       SELECT "userId", COUNT(DISTINCT "problemId") AS "solvedCount"
       FROM submissions
-      WHERE status = 'ACCEPTED' AND "userId" = ANY(${userIds})
+      WHERE status = 'ACCEPTED' AND NOT "isVerification" AND "userId" = ANY(${userIds})
       GROUP BY "userId"
     `;
     const solvedCounts = new Map(
@@ -478,6 +481,7 @@ export class UsersService {
         banned: true,
         bannedReason: true,
         bannedAt: true,
+        isClubManager: true,
         createdAt: true,
       },
       orderBy: { createdAt: 'desc' },
@@ -528,6 +532,25 @@ export class UsersService {
       where: { id },
       data: { banned: false, bannedReason: null, bannedAt: null },
       select: { id: true, username: true, banned: true },
+    });
+  }
+
+  /** 동아리 일정 승인·시험범위 편집 담당 지정/해제(메인 관리자 전용 라우트에서만 호출). */
+  async setClubManager(id: string, enabled: boolean) {
+    const user = await this.prisma.user.findUnique({
+      where: { id },
+      select: { id: true, banned: true },
+    });
+    if (!user) throw new NotFoundException('유저를 찾을 수 없습니다.');
+    if (enabled && user.banned) {
+      throw new BadRequestException(
+        '정지된 계정에는 권한을 부여할 수 없습니다.',
+      );
+    }
+    return this.prisma.user.update({
+      where: { id },
+      data: { isClubManager: enabled },
+      select: { id: true, username: true, isClubManager: true },
     });
   }
 

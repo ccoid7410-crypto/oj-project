@@ -25,8 +25,6 @@ import {
   MinLength,
 } from 'class-validator';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
-import { RolesGuard } from '../auth/guards/roles.guard';
-import { Roles } from '../auth/decorators/roles.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { UsersService } from './users.service';
 import { StudentIdService } from '../student-id/student-id.service';
@@ -36,7 +34,8 @@ class UpdateStudentIdDto {
   // 가입 때와 같은 형식(입학년도 4자리 + 학번 4자리). 기수를 여기서 뽑기 때문에 형식이 중요하다.
   @IsString()
   @Matches(/^20\d{6}$/, {
-    message: '입학년도 4자리 + 학번 4자리, 총 8자리 숫자로 입력해주세요. (예: 20261119)',
+    message:
+      '입학년도 4자리 + 학번 4자리, 총 8자리 숫자로 입력해주세요. (예: 20261119)',
   })
   studentId: string;
 }
@@ -52,7 +51,31 @@ class DeleteAccountDto {
   password: string;
 }
 
-const LANGUAGES = ['C', 'CPP', 'JAVA', 'PYTHON3', 'JAVASCRIPT', 'GO', 'TEXT', 'CSHARP', 'KOTLIN', 'SWIFT', 'RUBY', 'RUST', 'PHP', 'LUA', 'PERL', 'HASKELL', 'R', 'DART', 'BASH', 'JULIA', 'NIM', 'CRYSTAL', 'PASCAL'] as const;
+const LANGUAGES = [
+  'C',
+  'CPP',
+  'JAVA',
+  'PYTHON3',
+  'JAVASCRIPT',
+  'GO',
+  'TEXT',
+  'CSHARP',
+  'KOTLIN',
+  'SWIFT',
+  'RUBY',
+  'RUST',
+  'PHP',
+  'LUA',
+  'PERL',
+  'HASKELL',
+  'R',
+  'DART',
+  'BASH',
+  'JULIA',
+  'NIM',
+  'CRYSTAL',
+  'PASCAL',
+] as const;
 type LanguageValue = (typeof LANGUAGES)[number];
 
 class UpdatePreferredLanguageDto {

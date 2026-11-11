@@ -28,10 +28,7 @@ export class DeployTriggerController {
   // 되돌리기 번거로운 작업이라 전역 제한(분당 120회)보다 훨씬 빡빡하게 건다(2분에 1회).
   @Throttle({ default: { limit: 1, ttl: 120_000 } })
   @Post()
-  trigger(
-    @CurrentUser() user: RequestUser,
-    @Body() dto: DeployTriggerDto,
-  ) {
+  trigger(@CurrentUser() user: RequestUser, @Body() dto: DeployTriggerDto) {
     return this.deploy.trigger(user.userId, dto.password);
   }
 }

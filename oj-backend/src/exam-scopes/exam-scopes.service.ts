@@ -111,11 +111,12 @@ export class ExamScopesService {
   }
 
   private async assertHiftEditor(userId: string) {
+    // username('hift')으로 판단하면 그 계정이 탈퇴한 뒤 같은 이름으로 가입한 사람이 권한을 얻는다.
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
-      select: { username: true },
+      select: { isClubManager: true },
     });
-    if (user?.username !== 'hift') {
+    if (!user?.isClubManager) {
       throw new ForbiddenException(
         '시험범위는 지정 관리자만 수정할 수 있습니다.',
       );

@@ -716,7 +716,7 @@ if (
   approvalRefresh?.addEventListener("click", () => void loadPendingSchedules());
 
   window.clubProfileReady?.then((profile) => {
-    if (profile?.username !== "hift" || !approvalSection) return;
+    if (!profile?.isClubManager || !approvalSection) return;
     canManageSchedules = true;
     approvalSection.hidden = false;
     void loadPendingSchedules();

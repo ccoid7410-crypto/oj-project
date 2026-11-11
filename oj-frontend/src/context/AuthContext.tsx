@@ -15,7 +15,7 @@ interface AuthContextValue {
     password: string,
     studentId?: string,
   ) => Promise<{ message: string }>;
-  verifyEmail: (token: string) => Promise<void>;
+  verifyEmail: (token: string, password: string) => Promise<void>;
   logout: () => void;
   refreshUser: () => Promise<void>;
 }
@@ -84,8 +84,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
   }
 
-  async function verifyEmail(token: string) {
-    const res = await api.post<{ accessToken: string; user: User }>('/auth/verify-email', { token });
+  async function verifyEmail(token: string, password: string) {
+    const res = await api.post<{ accessToken: string; user: User }>('/auth/verify-email', {
+      token,
+      password,
+    });
     localStorage.setItem('oj_token', res.accessToken);
     resetSocket();
     setUser(res.user);

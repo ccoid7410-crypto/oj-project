@@ -221,8 +221,8 @@ if (scopeList && scopeSummary) {
   void loadExamScopes();
   window.clubProfileReady?.then((profile) => {
     if (!profile) return;
-    // 시험범위 편집(과목 추가·이름·범위·순서)은 지정 관리자(hift)만 할 수 있다.
-    canEdit = profile.username === "hift";
+    // 시험범위 편집(과목 추가·이름·범위·순서)은 지정 관리자(isClubManager)만 할 수 있다.
+    canEdit = !!profile.isClubManager;
     if (!canEdit) return;
     if (addButton) addButton.hidden = false;
     renderExamScopes(); // 편집 버튼을 뒤늦게 붙인다

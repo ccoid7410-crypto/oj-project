@@ -198,7 +198,7 @@ function emptyProposalForm(today: Date): ProposalForm {
 export function ClubCalendarPage() {
   const { user } = useAuth();
   const today = useMemo(() => new Date(), []);
-  const canManage = user?.username === 'hift';
+  const canManage = !!user?.isClubManager;
 
   const [visibleMonth, setVisibleMonth] = useState(() => new Date(today.getFullYear(), today.getMonth(), 1));
   const [schedules, setSchedules] = useState<ClubSchedule[] | null>(null);

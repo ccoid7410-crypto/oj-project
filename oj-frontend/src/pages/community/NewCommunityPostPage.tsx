@@ -4,7 +4,7 @@ import { api, ApiError } from '../../api/client';
 import type { CommunityBoard, CommunityPostType, MentionUser } from '../../api/types';
 import { useAuth } from '../../context/AuthContext';
 import { CommunityTagPicker } from '../../components/CommunityTagPicker';
-import { applyMentionChips } from '../../components/MentionText';
+import { applyMentionChips } from '../../lib/mentionChips';
 
 // 편집기(마크다운 렌더러 포함)가 무거워서 이 화면에 들어올 때 불러온다.
 const MarkdownEditor = lazy(() =>

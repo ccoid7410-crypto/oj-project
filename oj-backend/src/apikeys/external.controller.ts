@@ -43,7 +43,7 @@ export class ExternalController {
     >`
       SELECT "userId", COUNT(DISTINCT "problemId") AS "solvedCount"
       FROM submissions
-      WHERE status = 'ACCEPTED' AND "userId" = ANY(${users.map((u) => u.id)})
+      WHERE status = 'ACCEPTED' AND NOT "isVerification" AND "userId" = ANY(${users.map((u) => u.id)})
       GROUP BY "userId"
     `;
     const counts = new Map(rows.map((r) => [r.userId, Number(r.solvedCount)]));

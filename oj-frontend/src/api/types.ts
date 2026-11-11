@@ -17,6 +17,10 @@ export interface User {
   generation?: string | null; // 기수. GET /users/me 응답에만 포함 (본인 전용)
   avatarVersion?: number | null; // 아바타 캐시 무효화용. null이면 기본(회색) 아바타
   mustChangePassword?: boolean;
+  /** 동아리 일정 승인·시험범위 편집 담당(서버가 최종 판단, 화면 표시용). */
+  isClubManager?: boolean;
+  /** 메인 관리자(칭호·동아리 담당 지정 가능). 서버가 최종 판단, 화면 표시용. */
+  isRootAdmin?: boolean;
 }
 
 export interface StudentIdWindow {
@@ -308,6 +312,7 @@ export interface AdminUser {
   banned: boolean;
   bannedReason: string | null;
   bannedAt: string | null;
+  isClubManager: boolean;
   createdAt: string;
 }
 

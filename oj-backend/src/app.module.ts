@@ -26,6 +26,7 @@ import { ExamScopesModule } from './exam-scopes/exam-scopes.module';
 import { UploadsModule } from './uploads/uploads.module';
 import { UserNotificationsModule } from './user-notifications/user-notifications.module';
 import { PatchNotesModule } from './patch-notes/patch-notes.module';
+import { AchievementsModule } from './achievements/achievements.module';
 
 /**
  * API 서버 모듈. 채점 워커(JudgeModule)는 보안/스케일링 상 별도 프로세스로 분리해서
@@ -68,6 +69,7 @@ import { PatchNotesModule } from './patch-notes/patch-notes.module';
     UploadsModule,
     UserNotificationsModule,
     PatchNotesModule,
+    AchievementsModule,
   ],
   controllers: [AppController],
   // 완료 신호 구독은 API 프로세스에만 둔다. 채점 워커는 4단계에서 Redis 자격증명을 잃고,

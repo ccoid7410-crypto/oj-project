@@ -17,7 +17,7 @@ export class RatingService {
   /** 유저가 처음으로 AC를 받은 문제인지 확인(레이팅 재계산이 필요한 이벤트인지 판단용). */
   async isFirstAccept(userId: string, problemId: string): Promise<boolean> {
     const count = await this.prisma.submission.count({
-      where: { userId, problemId, status: 'ACCEPTED' },
+      where: { userId, problemId, status: 'ACCEPTED', isVerification: false },
     });
     return count <= 1;
   }
@@ -27,10 +27,12 @@ export class RatingService {
     // 필수로 제출하는 "검증용 정답 코드"(problems.service.ts의 verifyWithSolution)가 그대로
     // AC 제출로 남아서, 아직 검토 중이거나 반려된(심지어 영영 공개 안 될) 문제로도 레이팅이
     // 올라가 버린다 - 문제를 계속 제안하기만 해도 레이팅을 불릴 수 있는 구멍이었다.
+    // 문제가 공개된 뒤에도 작성자의 검증 제출은 "푼 것"으로 치지 않는다(isVerification).
     const solved = await this.prisma.submission.findMany({
       where: {
         userId,
         status: 'ACCEPTED',
+        isVerification: false,
         problem: {
           status: 'PUBLISHED',
           isPractice: false,

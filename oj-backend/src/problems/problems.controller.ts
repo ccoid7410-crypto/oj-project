@@ -122,7 +122,9 @@ export class ProblemsController {
   }
 
   /** 임시 저장본을 검증(정답 코드 채점)까지 거쳐 검토 대기로 제출한다. */
+  // 호출마다 채점 작업이 큐에 들어가므로, 제출 제한을 우회하지 못하게 문제 등록과 같은 한도를 건다.
   @UseGuards(JwtAuthGuard)
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @Post(':id/verify-submit')
   verifySubmit(
     @Param('id') id: string,

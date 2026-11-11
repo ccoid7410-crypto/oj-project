@@ -29,6 +29,10 @@ else
   echo "==> oj-backend/.env 이미 존재, 건너뜀"
 fi
 
+# DB 비밀번호·JWT_SECRET·서비스 토큰이 들어가므로 소유자만 읽고 쓸 수 있게 한다.
+# (docker compose는 이 스크립트를 실행한 계정으로 돌리므로 그대로 읽힌다)
+chmod 600 ".env" "oj-backend/.env"
+
 # 2. judge-tmp 디렉토리 생성 + 이 머신에서의 절대경로 계산
 JUDGE_TMP_HOST_PATH="$ROOT_DIR/oj-backend/judge-tmp"
 mkdir -p "$JUDGE_TMP_HOST_PATH"

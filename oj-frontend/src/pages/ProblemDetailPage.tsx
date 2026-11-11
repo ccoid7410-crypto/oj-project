@@ -4,7 +4,7 @@ import { api, ApiError } from '../api/client';
 import type { ProblemDetail } from '../api/types';
 import { DifficultyBadge } from '../components/DifficultyBadge';
 import { useAuth } from '../context/AuthContext';
-import { loginHint } from '../components/AccessGate';
+import { loginHint } from '../lib/accessGate';
 import { labelOfLevel, LEVEL_MAX, LEVEL_MIN } from '../lib/difficulty';
 import { ProblemComments } from '../components/ProblemComments';
 import { ProblemTypeBadge } from '../components/ProblemTypeBadge';

@@ -130,7 +130,10 @@ export class CommunityService {
 
     // 본문·댓글에 등장한 @사용자명 중 실제 계정만 추려서 내려준다.
     // 프론트는 이 목록에 있는 이름만 멘션 칩으로 그리고, 나머지는 원문 그대로 둔다.
-    const mentionSource = [post.content, ...post.comments.map((c) => c.content)].join('\n');
+    const mentionSource = [
+      post.content,
+      ...post.comments.map((c) => c.content),
+    ].join('\n');
     const mentions = await this.notifications.resolveMentions(mentionSource);
 
     return {
@@ -209,6 +212,7 @@ export class CommunityService {
       actorUsername: author?.username ?? '알 수 없음',
       where: '게시글',
       linkUrl: this.postUrl(dto.board, post.id),
+      onlyClubMembers: dto.board === 'CLUB',
     });
 
     return { id: post.id };
@@ -226,11 +230,17 @@ export class CommunityService {
   }
 
   /** 게시글 좋아요/싫어요. 같은 값을 다시 누르면 취소(토글)한다. */
-  async votePost(postId: string, userId: string, value: 1 | -1) {
+  async votePost(
+    postId: string,
+    userId: string,
+    userRole: string,
+    value: 1 | -1,
+  ) {
     const post = await this.prisma.communityPost.findUnique({
       where: { id: postId },
     });
     if (!post) throw new NotFoundException('게시글을 찾을 수 없습니다.');
+    this.assertBoardReadable(post.board, userId, userRole);
     const existing = await this.prisma.communityPostVote.findUnique({
       where: { postId_userId: { postId, userId } },
     });
@@ -255,6 +265,7 @@ export class CommunityService {
   async addComment(
     postId: string,
     userId: string,
+    userRole: string,
     content: string,
     parentId?: string,
   ) {
@@ -262,6 +273,7 @@ export class CommunityService {
       where: { id: postId },
     });
     if (!post) throw new NotFoundException('게시글을 찾을 수 없습니다.');
+    this.assertBoardReadable(post.board, userId, userRole);
     if (parentId) {
       const parent = await this.prisma.communityComment.findUnique({
         where: { id: parentId },
@@ -284,6 +296,7 @@ export class CommunityService {
       actorUsername: commenter?.username ?? '알 수 없음',
       where: parentId ? '답글' : '댓글',
       linkUrl: this.postUrl(post.board, postId),
+      onlyClubMembers: post.board === 'CLUB',
     });
 
     return { id: created.id };
@@ -307,11 +320,18 @@ export class CommunityService {
   }
 
   /** 댓글/답글 좋아요/싫어요. 같은 값을 다시 누르면 취소(토글)한다. */
-  async voteComment(commentId: string, userId: string, value: 1 | -1) {
+  async voteComment(
+    commentId: string,
+    userId: string,
+    userRole: string,
+    value: 1 | -1,
+  ) {
     const comment = await this.prisma.communityComment.findUnique({
       where: { id: commentId },
+      include: { post: { select: { board: true } } },
     });
     if (!comment) throw new NotFoundException('댓글을 찾을 수 없습니다.');
+    this.assertBoardReadable(comment.post.board, userId, userRole);
     const existing = await this.prisma.communityCommentVote.findUnique({
       where: { commentId_userId: { commentId, userId } },
     });
@@ -344,7 +364,13 @@ export class CommunityService {
     });
   }
 
-  async createTag(board: Board, name: string) {
+  async createTag(
+    board: Board,
+    name: string,
+    requesterId: string,
+    requesterRole: string,
+  ) {
+    this.assertBoardReadable(board, requesterId, requesterRole);
     const trimmed = name.trim();
     // 이미 있으면 그대로 반환(중복 생성해도 에러 대신 기존 것을 돌려줌).
     const existing = await this.prisma.communityTag.findUnique({

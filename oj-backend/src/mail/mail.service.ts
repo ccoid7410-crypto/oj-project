@@ -206,11 +206,23 @@ export class MailService {
     }
   }
 
-  async sendVerificationEmail(to: string, verifyUrl: string): Promise<void> {
+  async sendVerificationEmail(
+    to: string,
+    verifyUrl: string,
+    username: string,
+  ): Promise<void> {
     const effective = await this.getEffectiveConfig();
     const transporter = this.createTransporter(effective);
     const subject = '[Durunuri OJ] 이메일 인증';
-    const text = `아래 링크를 눌러 이메일 인증을 완료하세요 (24시간 내 유효):\n\n${verifyUrl}`;
+    // 어떤 계정으로 가입되는지 보여줘야, 남이 내 이메일로 가입한 경우 알아챌 수 있다.
+    const text = [
+      `사용자명 "${username}" 계정의 가입 요청입니다.`,
+      '아래 링크를 열고 가입할 때 정한 비밀번호를 입력하면 인증이 완료됩니다 (24시간 내 유효):',
+      '',
+      verifyUrl,
+      '',
+      '본인이 가입하지 않았다면 이 메일을 무시하세요.',
+    ].join('\n');
 
     if (!transporter) {
       // 원문 토큰이 포함된 링크는 운영 로그에 절대 남기지 않는다.

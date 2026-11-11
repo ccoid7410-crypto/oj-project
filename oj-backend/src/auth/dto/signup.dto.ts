@@ -37,7 +37,8 @@ export class SignupDto {
   @IsOptional()
   @IsString()
   @Matches(/^20\d{6}$/, {
-    message: '입학년도 4자리 + 학번 4자리, 총 8자리 숫자로 입력해주세요. (예: 20261119)',
+    message:
+      '입학년도 4자리 + 학번 4자리, 총 8자리 숫자로 입력해주세요. (예: 20261119)',
   })
   studentId?: string;
 }

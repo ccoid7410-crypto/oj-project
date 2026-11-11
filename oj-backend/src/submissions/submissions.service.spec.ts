@@ -14,7 +14,11 @@ describe('SubmissionsService authorization', () => {
     problem: { findUnique: jest.fn(), count: jest.fn() },
     contestProblem: { findUnique: jest.fn() },
     contestParticipant: { findUnique: jest.fn() },
-    submission: { create: jest.fn(), findMany: jest.fn() },
+    submission: {
+      create: jest.fn(),
+      findMany: jest.fn(),
+      findUnique: jest.fn(),
+    },
   };
   const queue = { add: jest.fn() };
   const priority = { nextPriority: jest.fn() };
@@ -54,5 +58,24 @@ describe('SubmissionsService authorization', () => {
         sourceCode: 'int main() {}',
       }),
     ).rejects.toBeInstanceOf(NotFoundException);
+  });
+  it('does not leak per-testcase stdout (hidden inputs) to the submitter', async () => {
+    prisma.submission.findUnique.mockResolvedValue({
+      id: 'sub-1',
+      userId: 'me',
+      testResults: [
+        { id: 'tr-1', status: 'ACCEPTED', output: 'hidden input echoed back' },
+      ],
+    });
+
+    await service.findById('sub-1', 'me', 'USER');
+
+    expect(prisma.submission.findUnique).toHaveBeenCalledWith(
+      expect.objectContaining({
+        include: {
+          testResults: expect.objectContaining({ omit: { output: true } }),
+        },
+      }),
+    );
   });
 });

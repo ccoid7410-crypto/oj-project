@@ -1,13 +1,13 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { CLUB_MEMBER_ROLES } from '../common/club-member';
 
 export type NotificationType =
-  | 'REPORT_RECEIVED'
-  | 'REPORT_RESOLVED'
-  | 'MENTION'
-  | 'ADMIN_MESSAGE';
+  'REPORT_RECEIVED' | 'REPORT_RESOLVED' | 'MENTION' | 'ADMIN_MESSAGE';
 
 /** 본문 안의 @사용자명 표기를 뽑아낸다. 실제 존재 여부는 호출부에서 확인한다. */
+const MAX_MENTIONS_PER_MESSAGE = 10;
+
 export function extractMentions(text: string): string[] {
   // 사용자명은 영문/숫자/밑줄/하이픈. 이메일(@ 앞에 글자가 붙은 경우)은 걸리지 않게 앞을 확인한다.
   const matches = text.matchAll(/(^|[^\w@])@([A-Za-z0-9_-]{2,30})/g);
@@ -132,12 +132,24 @@ export class UserNotificationsService {
     actorUsername: string;
     where: string;
     linkUrl: string;
+    /** 부원 전용 게시판 글이면 true. 알림에 본문 일부가 실리므로 부원이 아닌 사람에게는 보내지 않는다. */
+    onlyClubMembers?: boolean;
   }) {
-    const names = extractMentions(params.content);
+    // 글 하나로 수백 명에게 알림을 뿌리는 스팸을 막기 위해 앞쪽 일부만 알린다.
+    const names = extractMentions(params.content).slice(
+      0,
+      MAX_MENTIONS_PER_MESSAGE,
+    );
     if (names.length === 0) return [];
 
     const users = await this.prisma.user.findMany({
-      where: { username: { in: names }, id: { not: params.actorId } },
+      where: {
+        username: { in: names },
+        id: { not: params.actorId },
+        ...(params.onlyClubMembers
+          ? { role: { in: [...CLUB_MEMBER_ROLES] } }
+          : {}),
+      },
       select: { id: true, username: true },
     });
 

@@ -138,6 +138,9 @@ export class SubmissionsService {
       where: { id },
       include: {
         testResults: {
+          // 테스트케이스별 stdout은 관리자에게만 내려준다. stdin을 그대로 출력하는 코드를 제출하면
+          // 히든 테스트케이스 입력이 통째로 새어 나가기 때문이다(프론트도 이 값을 쓰지 않는다).
+          omit: { output: requesterRole !== 'ADMIN' },
           include: { testCase: { select: { isSample: true, order: true } } },
         },
       },
@@ -173,6 +176,7 @@ export class SubmissionsService {
         memoryKb: true,
         score: true,
         createdAt: true,
+        isVerification: true,
         problem: {
           select: {
             title: true,
@@ -192,6 +196,7 @@ export class SubmissionsService {
     const capped = Math.min(Math.max(limit, 1), 100);
     return this.prisma.submission.findMany({
       where: {
+        isVerification: false,
         problem: {
           status: 'PUBLISHED',
           NOT: { tags: { has: 'test' } },

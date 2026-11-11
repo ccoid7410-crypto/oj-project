@@ -354,8 +354,9 @@
       let markdown = "";
       try {
         markdown = `![](${await uploadImage(file)})`;
-      } catch {
-        alert(IMAGE_UPLOAD_ERROR);
+      } catch (error) {
+        // 업로드 함수가 서버 안내(용량 한도 등)를 userMessage로 실어 보내면 그대로 보여준다.
+        alert((error && error.userMessage) || IMAGE_UPLOAD_ERROR);
       }
       const at = area.value.indexOf(mark);
       if (at === -1) return;

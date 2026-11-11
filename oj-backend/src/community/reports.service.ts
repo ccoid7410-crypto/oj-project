@@ -182,7 +182,9 @@ export class ReportsService {
           userId,
           type: 'REPORT_RESOLVED',
           title: '신고가 처리되었습니다.',
-          body: note?.trim() ? `${resultText}\n\n관리자 메모: ${note.trim()}` : resultText,
+          body: note?.trim()
+            ? `${resultText}\n\n관리자 메모: ${note.trim()}`
+            : resultText,
         }),
       ),
     );
@@ -217,7 +219,9 @@ export class ReportsService {
       await this.prisma.communityPost.deleteMany({ where: { id: targetId } });
     } else {
       // 답글은 부모 댓글에 cascade로 딸려 삭제된다.
-      await this.prisma.communityComment.deleteMany({ where: { id: targetId } });
+      await this.prisma.communityComment.deleteMany({
+        where: { id: targetId },
+      });
     }
   }
 

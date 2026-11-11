@@ -9,7 +9,9 @@
 const BASE_YEAR = 2026;
 const BASE_GENERATION = 38;
 
-export function generationFromStudentId(studentId: string | null): string | null {
+export function generationFromStudentId(
+  studentId: string | null,
+): string | null {
   if (!studentId) return null;
   const match = /^(\d{4})\d{4}$/.exec(studentId.trim());
   if (!match) return null;

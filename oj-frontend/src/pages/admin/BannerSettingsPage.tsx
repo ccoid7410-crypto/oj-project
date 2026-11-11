@@ -11,7 +11,8 @@ type AdminBanner = {
 
 export function BannerSettingsPage() {
   const { user } = useAuth();
-  const canEdit = user?.username === 'jihun1050';
+  // 배너 수정은 서버에서 메인 관리자(isRootAdmin)만 허용한다.
+  const canEdit = !!user?.isRootAdmin;
   const [banner, setBanner] = useState<AdminBanner | null>(null);
   const [enabled, setEnabled] = useState(false);
   const [linkUrl, setLinkUrl] = useState('');
@@ -104,7 +105,7 @@ export function BannerSettingsPage() {
       <div>
         <h2 className="text-lg font-bold">배너 설정</h2>
         <p className="mt-1 text-sm text-fg-muted">동아리 홈페이지 상단에 노출할 배너 이미지를 관리합니다.</p>
-        {!canEdit && <p className="mt-1 text-xs text-[var(--color-wa)]">배너 수정은 jihun1050 관리자만 가능합니다.</p>}
+        {!canEdit && <p className="mt-1 text-xs text-[var(--color-wa)]">배너 수정은 메인 관리자만 가능합니다.</p>}
       </div>
 
       {error && <p className="mt-3 text-sm text-[var(--color-wa)]">{error}</p>}

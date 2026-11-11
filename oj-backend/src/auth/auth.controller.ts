@@ -15,6 +15,12 @@ class VerifyEmailDto {
   @IsString()
   @Length(64, 64)
   token: string;
+
+  // 가입 때 정한 비밀번호. 링크만으로 인증하면 남의 이메일로 먼저 가입해 둔 계정을
+  // 진짜 메일 주인이 클릭 한 번으로 "내 계정"처럼 인증해 주게 된다.
+  @IsString()
+  @MaxLength(128)
+  password: string;
 }
 
 @Controller('auth')
@@ -35,9 +41,11 @@ export class AuthController {
     return this.authService.login(dto);
   }
 
+  // 비밀번호를 함께 받으므로 로그인과 같은 한도를 건다.
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @Post('verify-email')
   verifyEmail(@Body() dto: VerifyEmailDto) {
-    return this.authService.verifyEmail(dto.token);
+    return this.authService.verifyEmail(dto.token, dto.password);
   }
 
   // 재발송 남용 방지: 같은 IP에서 1분에 3번까지만.

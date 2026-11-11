@@ -1,4 +1,4 @@
-import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
+import { useCallback, useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api, ApiError } from '../api/client';
 import type { Language, StudentIdWindow, UserProfile } from '../api/types';
@@ -78,15 +78,17 @@ function ProfileTab() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
-  function loadProfile() {
-    if (!user) return;
-    api.get<UserProfile>(`/users/${user.username}`).then((p) => {
+  // 로그인 정보가 갱신돼도(테마 변경 등) username이 같으면 다시 불러오지 않는다.
+  const username = user?.username;
+  const loadProfile = useCallback(() => {
+    if (!username) return;
+    api.get<UserProfile>(`/users/${encodeURIComponent(username)}`).then((p) => {
       setProfile(p);
       setBio(p.bio ?? '');
       setWebsites(p.websites.length > 0 ? p.websites : ['']);
     });
-  }
-  useEffect(loadProfile, [user?.username]);
+  }, [username]);
+  useEffect(loadProfile, [loadProfile]);
 
   if (!user || !profile) return <p className="text-sm text-fg-muted">불러오는 중...</p>;
 

@@ -3,9 +3,8 @@ import { api, ApiError } from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
 
 // club-homepage/js/exam-scope.js의 React 버전. 조회(GET /api/exam-scopes)는
-// 백엔드 가드가 없어 완전 공개이고, 편집(추가/이름/범위/순서)만 지정 관리자(hift)
-// 계정에서 UI가 노출된다(서버는 MEMBER/DEV/ADMIN 역할이면 다 받아주지만, 이건
-// 이 마이그레이션 이전부터 있던 차이라 그대로 둔다 - 계획 문서 Phase 5 참고).
+// 백엔드 가드가 없어 완전 공개이고, 편집(추가/이름/범위/순서)은 지정 관리자(isClubManager)
+// 계정에서만 UI가 노출된다. 서버(exam-scopes.service.ts)도 같은 플래그로 막는다.
 
 const ACADEMIC_YEAR = 2026;
 const SEMESTER = 2;
@@ -26,7 +25,7 @@ function errorMessage(err: unknown, fallback: string) {
 
 export function ExamScopePage() {
   const { user } = useAuth();
-  const canEdit = user?.username === 'hift';
+  const canEdit = !!user?.isClubManager;
 
   const [selectedExamType, setSelectedExamType] = useState<ExamType>('MIDTERM');
   const [scopes, setScopes] = useState<ExamScope[] | null>(null);

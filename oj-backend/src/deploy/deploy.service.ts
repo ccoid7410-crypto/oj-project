@@ -73,7 +73,9 @@ export class DeployService {
   async status(): Promise<DeployStatus> {
     let saved: DeployStatus;
     try {
-      saved = JSON.parse(await readFile(this.statePath, 'utf8')) as DeployStatus;
+      saved = JSON.parse(
+        await readFile(this.statePath, 'utf8'),
+      ) as DeployStatus;
     } catch {
       return IDLE;
     }
@@ -90,9 +92,18 @@ export class DeployService {
   private async run(startedAt: string) {
     const steps: DeployStepResult[] = [];
 
-    const record = async (step: string, result: { ok: boolean; output: string }) => {
+    const record = async (
+      step: string,
+      result: { ok: boolean; output: string },
+    ) => {
       steps.push({ step, ...result });
-      await this.write({ running: true, ok: null, steps, startedAt, finishedAt: null });
+      await this.write({
+        running: true,
+        ok: null,
+        steps,
+        startedAt,
+        finishedAt: null,
+      });
       return result.ok;
     };
 
@@ -118,7 +129,11 @@ export class DeployService {
       ]);
       if (!(await record('git pull', gitPull))) return finish(false);
 
-      const build = await this.exec('docker', ['compose', 'build'], this.repoDir);
+      const build = await this.exec(
+        'docker',
+        ['compose', 'build'],
+        this.repoDir,
+      );
       if (!(await record('docker compose build', build))) return finish(false);
 
       // 이 배포 에이전트 자신은 재생성 대상에서 뺀다.
@@ -172,9 +187,14 @@ export class DeployService {
       });
       return { ok: true, output: truncate(stdout + stderr) };
     } catch (err) {
-      const anyErr = err as { stdout?: string; stderr?: string; message?: string };
+      const anyErr = err as {
+        stdout?: string;
+        stderr?: string;
+        message?: string;
+      };
       const output =
-        `${anyErr.stdout ?? ''}${anyErr.stderr ?? ''}` || String(anyErr.message ?? err);
+        `${anyErr.stdout ?? ''}${anyErr.stderr ?? ''}` ||
+        String(anyErr.message ?? err);
       this.logger.error(`실패: ${cmd} ${args.join(' ')}\n${output}`);
       return { ok: false, output: truncate(output) };
     }

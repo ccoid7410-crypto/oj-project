@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>대회 성과 | 두루누리</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <script src="js/theme.js"></script>
+</head>
+<body class="gate-pending">
+  <header class="site-header">
+    <div class="site-header-bar">
+      <a href="index.html" class="logo">
+        <span class="logo-title">Durunuri<span class="logo-accent">&gt;</span></span>
+        <span class="logo-subtitle">CBSH 정보과</span>
+      </a>
+      <nav class="header-nav">
+        <a href="achievements.html" aria-current="page">대회 성과</a>
+        <a href="hall-of-fame.html">명예의 전당</a>
+        <div class="header-nav-menu">
+          <a href="community.html" class="header-nav-trigger">커뮤니티 <span aria-hidden="true">▾</span></a>
+          <div class="header-mega-menu">
+            <div class="header-mega-inner">
+              <a href="community.html">공개 게시판</a>
+              <a href="club-board.html">동아리 게시판</a>
+              <a href="exam-scope.html">시험범위</a>
+            </div>
+          </div>
+        </div>
+        <a href="calendar.html">일정</a>
+        <a href="https://cbgpu.vercel.app/" target="_blank" rel="noopener noreferrer">CBGPU</a>
+        <a href="/" class="nav-oj">Online Judge ↗</a>
+      </nav>
+      <div class="header-actions">
+        <span id="auth-area" class="auth-area"></span>
+        <span id="notif-slot"></span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="achievement-hero section">
+      <p class="section-kicker">DURUNURI PERFORMANCE</p>
+      <h1>도전으로 증명한<br><span class="accent">두루누리의 성장</span></h1>
+      <p>동아리 회원들이 함께 준비하고 출전한 대회, 본선 진출, 수상 기록을 한곳에 모았습니다.</p>
+    </section>
+
+    <section class="section achievement-summary" aria-label="성과 요약">
+      <div class="achievement-stat"><strong id="participation-count">-</strong><span>출전 대회</span></div>
+      <div class="achievement-stat"><strong id="finalist-count">-</strong><span>본선 진출</span></div>
+      <div class="achievement-stat"><strong id="award-count">-</strong><span>수상</span></div>
+    </section>
+
+    <section id="achievement-form-section" class="section achievement-form-section" hidden>
+      <div class="section-heading">
+        <div>
+          <p class="section-kicker">ADD YOUR RECORD</p>
+          <h2>내 출전 기록 등록</h2>
+        </div>
+        <p>동아리 회원이라면 자신의 대회 기록을 직접 남길 수 있습니다.</p>
+      </div>
+      <form id="achievement-form" class="achievement-form">
+        <label>구분<select name="type"><option value="PARTICIPATION">출전</option><option value="FINALIST">본선 진출</option><option value="AWARD">수상</option></select></label>
+        <label>연도<input name="year" type="number" min="2000" max="2100" required></label>
+        <label class="achievement-field-wide">대회명<input name="contestName" maxlength="120" required placeholder="예: 전국 청소년 알고리즘 대회"></label>
+        <label>수상 내용<input name="award" maxlength="120" placeholder="수상한 경우 입력"></label>
+        <label>상세 내용<textarea name="detail" maxlength="1000" placeholder="참가 부문이나 함께한 팀원을 입력할 수 있습니다."></textarea></label>
+        <div class="achievement-form-actions"><button type="submit" class="btn btn-primary">기록 등록</button><p id="achievement-form-message" role="status"></p></div>
+      </form>
+    </section>
+
+    <section class="section achievement-records">
+      <div class="section-heading">
+        <div>
+          <p class="section-kicker">ACHIEVEMENT LOG</p>
+          <h2>성과 기록</h2>
+        </div>
+        <p>대회 기록이 추가되면 이곳에서 연도별로 확인할 수 있습니다.</p>
+      </div>
+      <div id="achievement-list" class="achievement-list"><p class="achievement-empty">성과 기록을 불러오는 중...</p></div>
+    </section>
+
+    <section class="section achievement-note">
+      <p class="section-kicker">NEXT CHALLENGE</p>
+      <h2>다음 기록의 주인공을 기다립니다.</h2>
+      <p>함께 공부하고 출전하며, 두루누리의 다음 성과를 만들어 보세요.</p>
+      <a href="index.html#about" class="btn btn-primary">두루누리 알아보기</a>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>&copy; 2026 두루누리. All rights reserved.</p>
+  </footer>
+
+  <script src="js/public-gate-config.js"></script>
+  <script src="js/gate.js"></script>
+  <script src="js/main.js"></script>
+  <script src="js/notifications.js"></script>
+  <script src="js/achievements.js"></script>
+</body>
+</html>

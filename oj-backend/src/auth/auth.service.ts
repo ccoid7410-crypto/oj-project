@@ -18,6 +18,10 @@ import { requireFrontendOrigin } from '../common/security-config';
 
 const VERIFICATION_TOKEN_TTL_MS = 24 * 60 * 60 * 1000; // 24시간
 
+// 없는 계정으로 로그인할 때도 같은 비용의 bcrypt 비교를 하기 위한 고정 해시(cost 10, 어떤 계정과도 무관).
+const DUMMY_PASSWORD_HASH =
+  '$2b$10$4WAK38MxLUIJgEf4GmyHcOK6jlQT8FuWREidZIqAJE0Ytm25Q9sRu';
+
 function sha256(v: string): string {
   return createHash('sha256').update(v).digest('hex');
 }
@@ -64,43 +68,62 @@ export class AuthService {
     }
     assertBcryptPasswordLength(dto.password);
 
-    const existing = await this.prisma.user.findFirst({
-      where: {
-        OR: [
-          { email: { equals: email, mode: 'insensitive' } },
-          { username: dto.username },
-        ],
-      },
+    // 인증 전 계정은 이메일 주인임이 확인되지 않은 상태다. 남이 내 이메일로 먼저 가입해 두면
+    // 나는 영영 가입할 수 없었으므로, 같은 이메일의 미인증 계정은 새 가입 정보로 덮어쓴다.
+    // (인증할 때 비밀번호를 다시 확인하므로, 덮어쓴 쪽이 메일을 못 받으면 인증할 수 없다)
+    const emailOwner = await this.prisma.user.findFirst({
+      where: { email: { equals: email, mode: 'insensitive' } },
     });
-    if (existing) {
+    if (emailOwner?.emailVerified) {
+      throw new ConflictException(
+        '이미 사용 중인 이메일 또는 username 입니다.',
+      );
+    }
+    const usernameOwner = await this.prisma.user.findUnique({
+      where: { username: dto.username },
+    });
+    if (usernameOwner && usernameOwner.id !== emailOwner?.id) {
       throw new ConflictException(
         '이미 사용 중인 이메일 또는 username 입니다.',
       );
     }
 
     if (dto.studentId) {
-      const studentIdTaken = await this.prisma.user.findUnique({
+      const studentIdOwner = await this.prisma.user.findUnique({
         where: { studentId: dto.studentId },
       });
-      if (studentIdTaken)
-        throw new ConflictException('이미 다른 계정에 등록된 학번입니다.');
+      if (studentIdOwner && studentIdOwner.id !== emailOwner?.id) {
+        if (studentIdOwner.emailVerified) {
+          throw new ConflictException('이미 다른 계정에 등록된 학번입니다.');
+        }
+        // 인증하지 않은 계정이 학번만 선점하고 있으면 풀어 준다.
+        await this.prisma.user.update({
+          where: { id: studentIdOwner.id },
+          data: { studentId: null },
+        });
+      }
     }
 
     const name = dto.name.trim();
     if (!name) throw new BadRequestException('이름을 입력해주세요.');
 
     const passwordHash = await bcrypt.hash(dto.password, 10);
-    const user = await this.prisma.user.create({
-      data: {
-        email,
-        username: dto.username,
-        passwordHash,
-        name,
-        studentId: dto.studentId ?? null,
-      },
-    });
+    const data = {
+      email,
+      username: dto.username,
+      passwordHash,
+      name,
+      studentId: dto.studentId ?? null,
+    };
+    const user = emailOwner
+      ? await this.prisma.user.update({ where: { id: emailOwner.id }, data })
+      : await this.prisma.user.create({ data });
 
-    const mailSent = await this.issueAndSendVerification(user.id, user.email);
+    const mailSent = await this.issueAndSendVerification(
+      user.id,
+      user.email,
+      user.username,
+    );
 
     // 이메일 인증 전에는 로그인할 수 없으므로, 여기서는 토큰을 주지 않고 안내만 반환한다.
     return {
@@ -142,6 +165,8 @@ export class AuthService {
   async login(dto: LoginDto) {
     const user = await this.resolveLoginUser(dto.identifier);
     if (!user) {
+      // 없는 계정이면 bcrypt를 건너뛰어 응답이 눈에 띄게 빨라지고, 그 차이로 계정 존재 여부가 드러난다.
+      await bcrypt.compare(dto.password, DUMMY_PASSWORD_HASH);
       throw new UnauthorizedException(
         '이메일 또는 비밀번호가 올바르지 않습니다.',
       );
@@ -173,6 +198,7 @@ export class AuthService {
   private async issueAndSendVerification(
     userId: string,
     email: string,
+    username: string,
   ): Promise<boolean> {
     const raw = randomBytes(32).toString('hex');
     await this.prisma.emailVerificationToken.deleteMany({ where: { userId } });
@@ -189,7 +215,7 @@ export class AuthService {
     );
     const verifyUrl = `${frontendUrl}/verify-email?token=${raw}`;
     try {
-      await this.mail.sendVerificationEmail(email, verifyUrl);
+      await this.mail.sendVerificationEmail(email, verifyUrl, username);
       return true;
     } catch (err) {
       this.logger.error(
@@ -210,14 +236,14 @@ export class AuthService {
           '해당 이메일이 가입돼 있고 아직 인증 전이라면 인증 메일을 다시 보냈습니다.',
       };
     }
-    await this.issueAndSendVerification(user.id, user.email);
+    await this.issueAndSendVerification(user.id, user.email, user.username);
     return {
       message:
         '해당 이메일이 가입돼 있고 아직 인증 전이라면 인증 메일을 다시 보냈습니다.',
     };
   }
 
-  async verifyEmail(token: string) {
+  async verifyEmail(token: string, password: string) {
     const now = new Date();
     const tokenHash = sha256(token);
     const record = await this.prisma.emailVerificationToken.findUnique({
@@ -226,6 +252,13 @@ export class AuthService {
     });
     if (!record || record.expiresAt < now) {
       throw new BadRequestException('유효하지 않거나 만료된 인증 링크입니다.');
+    }
+    // 링크(메일함 접근)와 비밀번호(가입한 사람)가 같은 사람임을 확인한다. 틀려도 토큰은
+    // 소비하지 않아서 진짜 가입자가 다시 시도할 수 있다.
+    if (!(await bcrypt.compare(password, record.user.passwordHash))) {
+      throw new ForbiddenException(
+        '비밀번호가 올바르지 않습니다. 가입할 때 정한 비밀번호를 입력해주세요.',
+      );
     }
 
     // deleteMany의 count를 트랜잭션 안에서 확인해 동시에 같은 링크를 눌러도 정확히 한 요청만

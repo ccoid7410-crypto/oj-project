@@ -38,8 +38,14 @@ function gatewayCorsOrigin(
 }
 
 // 소켓에 인증된 사용자 정보를 붙여둔다(핸드셰이크에서 검증한 값).
+interface SocketAuth {
+  userId: string;
+  role: string;
+  ver: number;
+}
+
 interface AuthedSocket extends Socket {
-  data: { userId: string; role: string };
+  data: SocketAuth;
 }
 
 /**
@@ -132,9 +138,7 @@ export class SubmissionGateway implements OnGatewayInit, OnGatewayConnection {
   }
 
   /** 소켓 핸드셰이크에서 JWT를 꺼내 검증한다. 실패하면 null. */
-  private async authenticate(
-    client: Socket,
-  ): Promise<{ userId: string; role: string } | null> {
+  private async authenticate(client: Socket): Promise<SocketAuth | null> {
     const raw =
       (client.handshake.auth && (client.handshake.auth.token as string)) ||
       client.handshake.headers.authorization;
@@ -164,7 +168,7 @@ export class SubmissionGateway implements OnGatewayInit, OnGatewayConnection {
         payload.ver !== user.authVersion
       )
         return null;
-      return { userId: payload.sub, role: user.role };
+      return { userId: payload.sub, role: user.role, ver: user.authVersion };
     } catch {
       return null;
     }
@@ -178,6 +182,11 @@ export class SubmissionGateway implements OnGatewayInit, OnGatewayConnection {
       if (typeof submissionId !== 'string' || !submissionId) return;
       void this.canAccessSubmission(auth, submissionId)
         .then((allowed) => {
+          if (allowed === 'revoked') {
+            // 연결 이후 정지·비밀번호 변경·탈퇴된 계정은 세션을 끊는다.
+            client.disconnect(true);
+            return;
+          }
           if (!allowed) {
             client.emit('forbidden', { submissionId });
             return;
@@ -197,12 +206,35 @@ export class SubmissionGateway implements OnGatewayInit, OnGatewayConnection {
     });
   }
 
-  /** 이 제출을 실시간 구독할 자격이 있는가: 본인 제출이거나 관리자면 허용. */
+  /**
+   * 이 제출을 실시간 구독할 자격이 있는가: 본인 제출이거나 관리자면 허용.
+   * 핸드셰이크 때 확인한 계정 상태는 연결 내내 유지되므로, join마다 DB로 다시 확인한다
+   * (HTTP JwtStrategy가 요청마다 확인하는 것과 같은 방침). role도 최신 값으로 판단한다.
+   */
   private async canAccessSubmission(
-    auth: { userId: string; role: string },
+    auth: SocketAuth,
     submissionId: string,
-  ): Promise<boolean> {
-    if (auth.role === 'ADMIN') return true;
+  ): Promise<boolean | 'revoked'> {
+    const user = await this.prisma.user.findUnique({
+      where: { id: auth.userId },
+      select: {
+        banned: true,
+        role: true,
+        emailVerified: true,
+        mustChangePassword: true,
+        authVersion: true,
+      },
+    });
+    if (
+      !user ||
+      user.banned ||
+      !user.emailVerified ||
+      user.mustChangePassword ||
+      user.authVersion !== auth.ver
+    ) {
+      return 'revoked';
+    }
+    if (user.role === 'ADMIN') return true;
     const submission = await this.prisma.submission.findUnique({
       where: { id: submissionId },
       select: { userId: true },

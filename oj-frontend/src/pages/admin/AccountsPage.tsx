@@ -14,7 +14,8 @@ const ROLE_LABEL: Record<Role, string> = {
 export function AccountsPage() {
   const { user: me } = useAuth();
   const isAdmin = me?.role === 'ADMIN';
-  const canEditCustomTitles = me?.username === 'jihun1050';
+  // 칭호·동아리 담당 지정은 서버에서 메인 관리자(isRootAdmin)만 허용한다.
+  const isRootAdmin = !!me?.isRootAdmin;
   const [query, setQuery] = useState('');
   const [users, setUsers] = useState<AdminUser[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -99,6 +100,21 @@ export function AccountsPage() {
     }
   }
 
+  async function setClubManager(id: string, username: string, enabled: boolean) {
+    const action = enabled ? '동아리 담당(일정 승인·시험범위 편집)으로 지정' : '동아리 담당에서 해제';
+    if (!window.confirm(`${username} 계정을 ${action}할까요?`)) return;
+    setBusyId(id);
+    setError(null);
+    try {
+      await api.put(`/admin/users/${id}/club-manager`, { enabled });
+      load();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : '동아리 담당 변경에 실패했습니다.');
+    } finally {
+      setBusyId(null);
+    }
+  }
+
   async function setCustomTitle(id: string) {
     setBusyId(id);
     setError(null);
@@ -148,6 +164,7 @@ export function AccountsPage() {
               <th className="border border-ink-600 px-2 py-1.5 font-medium">email</th>
               <th className="w-16 border border-ink-600 px-2 py-1.5 font-medium">권한</th>
               <th className="w-44 border border-ink-600 px-2 py-1.5 font-medium">커스텀 칭호</th>
+              <th className="w-20 border border-ink-600 px-2 py-1.5 text-center font-medium">동아리 담당</th>
               <th className="w-20 border border-ink-600 px-2 py-1.5 text-center font-medium">레이팅</th>
               <th className="w-24 border border-ink-600 px-2 py-1.5 font-medium">상태</th>
               <th className="border border-ink-600 px-2 py-1.5 font-medium">조치</th>
@@ -167,19 +184,28 @@ export function AccountsPage() {
                       onChange={(e) => setCustomTitles((prev) => ({ ...prev, [u.id]: e.target.value }))}
                       maxLength={20}
                       placeholder="칭호 없음"
-                      disabled={!canEditCustomTitles}
+                      disabled={!isRootAdmin}
                       className="min-w-0 flex-1 rounded border border-ink-500 px-1.5 py-1 text-xs outline-none focus:border-[var(--color-brand)]"
                     />
                     <button
                       type="button"
                       onClick={() => setCustomTitle(u.id)}
-                      disabled={!canEditCustomTitles || busyId === u.id}
+                      disabled={!isRootAdmin || busyId === u.id}
                       className="rounded border border-ink-500 px-2 py-1 text-xs hover:border-[var(--color-brand)] disabled:opacity-60"
                     >
                       저장
                     </button>
                   </div>
-                  {!canEditCustomTitles && <span className="mt-1 block text-[10px] text-fg-muted">jihun1050 전용</span>}
+                  {!isRootAdmin && <span className="mt-1 block text-[10px] text-fg-muted">메인 관리자 전용</span>}
+                </td>
+                <td className="border border-ink-600 px-2 py-1.5 text-center">
+                  <input
+                    type="checkbox"
+                    checked={u.isClubManager}
+                    disabled={!isRootAdmin || busyId === u.id}
+                    onChange={(e) => setClubManager(u.id, u.username, e.target.checked)}
+                    aria-label={`${u.username} 동아리 담당`}
+                  />
                 </td>
                 <td className="border border-ink-600 px-2 py-1.5 text-center text-fg-muted">{u.rating}</td>
                 <td

@@ -18,9 +18,7 @@ async function bootstrap() {
   app.enableShutdownHooks();
   // 이 리스너 앞에는 프록시가 없고 인터넷에도 노출되지 않는다(backend_net 내부 전용).
   app.set('trust proxy', false);
-  app.useGlobalPipes(
-    new ValidationPipe({ whitelist: true, transform: true }),
-  );
+  app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
 
   const port = Number(process.env.PORT ?? 3002);
   await app.listen(port);

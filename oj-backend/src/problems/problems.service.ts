@@ -31,8 +31,46 @@ const DIFFICULTY_ALERT_THRESHOLD = 8;
 const VERIFICATION_TIMEOUT_MS = 30_000;
 const MAX_TEST_CASES_PER_PROBLEM = 300;
 const MAX_TEST_CASE_BYTES_PER_PROBLEM = 20 * 1024 * 1024;
-const LANGUAGES = ['C', 'CPP', 'JAVA', 'PYTHON3', 'JAVASCRIPT', 'GO', 'TEXT', 'CSHARP', 'KOTLIN', 'SWIFT', 'RUBY', 'RUST', 'PHP', 'LUA', 'PERL', 'HASKELL', 'R', 'DART', 'BASH', 'JULIA', 'NIM', 'CRYSTAL', 'PASCAL'] as const;
-const COMPILED_LANGUAGES = new Set(['C', 'CPP', 'JAVA', 'GO', 'CSHARP', 'KOTLIN', 'SWIFT', 'RUST', 'HASKELL', 'DART', 'NIM', 'CRYSTAL', 'PASCAL']);
+const LANGUAGES = [
+  'C',
+  'CPP',
+  'JAVA',
+  'PYTHON3',
+  'JAVASCRIPT',
+  'GO',
+  'TEXT',
+  'CSHARP',
+  'KOTLIN',
+  'SWIFT',
+  'RUBY',
+  'RUST',
+  'PHP',
+  'LUA',
+  'PERL',
+  'HASKELL',
+  'R',
+  'DART',
+  'BASH',
+  'JULIA',
+  'NIM',
+  'CRYSTAL',
+  'PASCAL',
+] as const;
+const COMPILED_LANGUAGES = new Set([
+  'C',
+  'CPP',
+  'JAVA',
+  'GO',
+  'CSHARP',
+  'KOTLIN',
+  'SWIFT',
+  'RUST',
+  'HASKELL',
+  'DART',
+  'NIM',
+  'CRYSTAL',
+  'PASCAL',
+]);
 
 const VERDICT_LABEL: Record<string, string> = {
   ACCEPTED: '맞았습니다',
@@ -233,7 +271,7 @@ export class ProblemsService {
    */
   private async recomputeRatingForPublishedProblem(problemId: string) {
     const solvers = await this.prisma.submission.findMany({
-      where: { problemId, status: 'ACCEPTED' },
+      where: { problemId, status: 'ACCEPTED', isVerification: false },
       distinct: ['userId'],
       select: { userId: true },
     });
@@ -263,7 +301,7 @@ export class ProblemsService {
         COUNT(*) FILTER (WHERE s.status = 'ACCEPTED') AS "acceptedCount",
         COUNT(DISTINCT s."userId") FILTER (WHERE s.status = 'ACCEPTED') AS "solvedCount"
       FROM submissions s
-      WHERE s."problemId" = ANY(${problemIds})
+      WHERE s."problemId" = ANY(${problemIds}) AND NOT s."isVerification"
       GROUP BY s."problemId"
     `;
 
@@ -498,6 +536,7 @@ export class ProblemsService {
         language: this.toLanguage(language),
         sourceCode,
         status: 'PENDING',
+        isVerification: true,
       },
     });
 
@@ -640,12 +679,17 @@ export class ProblemsService {
       const ids = problems.map((p) => p.id);
       const [attempted, solved] = await Promise.all([
         this.prisma.submission.findMany({
-          where: { userId, problemId: { in: ids } },
+          where: { userId, problemId: { in: ids }, isVerification: false },
           select: { problemId: true },
           distinct: ['problemId'],
         }),
         this.prisma.submission.findMany({
-          where: { userId, problemId: { in: ids }, status: 'ACCEPTED' },
+          where: {
+            userId,
+            problemId: { in: ids },
+            status: 'ACCEPTED',
+            isVerification: false,
+          },
           select: { problemId: true },
           distinct: ['problemId'],
         }),
@@ -868,6 +912,7 @@ export class ProblemsService {
             problemId: problem.id,
             userId: requesterId,
             status: 'ACCEPTED',
+            isVerification: false,
           },
         })) > 0
       : false;
@@ -879,7 +924,11 @@ export class ProblemsService {
         myStatus = 'solved';
       } else {
         const attempted = await this.prisma.submission.count({
-          where: { problemId: problem.id, userId: requesterId },
+          where: {
+            problemId: problem.id,
+            userId: requesterId,
+            isVerification: false,
+          },
         });
         if (attempted > 0) myStatus = 'attempted';
       }
@@ -902,7 +951,7 @@ export class ProblemsService {
   /** 문제를 실제로 푼(ACCEPTED) 사용자만 체감 난이도에 투표할 수 있다. */
   async voteDifficulty(problemId: string, userId: string, level: number) {
     const solved = await this.prisma.submission.count({
-      where: { problemId, userId, status: 'ACCEPTED' },
+      where: { problemId, userId, status: 'ACCEPTED', isVerification: false },
     });
     if (solved === 0) {
       throw new ForbiddenException(

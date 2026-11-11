@@ -96,8 +96,8 @@ describe('ClubSchedulesService', () => {
     expect(result.endsOn).toBe('2026-08-21');
   });
 
-  it('only lets the hift username review pending schedules', async () => {
-    findUser.mockResolvedValue({ username: 'someone-else' });
+  it('only lets the club manager review pending schedules', async () => {
+    findUser.mockResolvedValue({ isClubManager: false });
 
     await expect(
       service.approve('schedule-1', 'user-1'),
@@ -193,7 +193,7 @@ describe('ClubSchedulesService', () => {
   });
 
   it('does not let a regular member delete schedules', async () => {
-    findUser.mockResolvedValue({ username: 'someone-else' });
+    findUser.mockResolvedValue({ isClubManager: false });
 
     await expect(
       service.remove('schedule-1', 'member-1', 'MEMBER'),
@@ -202,7 +202,7 @@ describe('ClubSchedulesService', () => {
   });
 
   it('lets the hift member delete schedules', async () => {
-    findUser.mockResolvedValue({ username: 'hift' });
+    findUser.mockResolvedValue({ isClubManager: true });
     prisma.clubSchedule.findUnique.mockResolvedValue({ id: 'schedule-1' });
 
     await expect(

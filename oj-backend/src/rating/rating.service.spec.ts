@@ -22,4 +22,20 @@ describe('RatingService', () => {
       data: { rating: 0 },
     });
   });
+
+  it("does not count the author's verification submissions toward rating", async () => {
+    const prisma = {
+      submission: { findMany: jest.fn().mockResolvedValue([]) },
+      user: { update: jest.fn().mockResolvedValue({}) },
+    };
+    const service = new RatingService(prisma as any);
+
+    await service.recomputeForUser('author-1');
+
+    expect(prisma.submission.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ isVerification: false }),
+      }),
+    );
+  });
 });

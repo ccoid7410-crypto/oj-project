@@ -59,8 +59,14 @@ async function bootstrap() {
   // Express 기본 바디 파서 한도(json 기준 100kb)가 너무 작아서, 스트레스 테스트용으로
   // 큰 입력을 넣는 테스트케이스나 대량 계정 생성 요청이 "request entity too large"로 막혔다.
   // 문제 하나에 들어갈 테스트케이스 총량 기준으로 여유 있게 잡는다.
+  // 단, 로그인·가입·메일 인증(/auth)은 인증 전에 누구나 부르는 라우트라 본문이 작다. 큰 한도를
+  // 그대로 두면 인증 없이 큰 JSON을 파싱시키는 경로가 되므로 먼저 작은 파서로 처리한다
+  // (먼저 등록된 파서가 본문을 읽으면 뒤의 파서는 건너뛴다).
+  app.use('/auth', json({ limit: '16kb' }));
+  app.use('/auth', urlencoded({ limit: '16kb', extended: true }));
   app.use(json({ limit: '20mb' }));
   app.use(urlencoded({ limit: '20mb', extended: true }));
+  // 실제 외부 한도는 프론트 nginx가 정한다(기본 6MB, 문제·계정 일괄 생성 경로만 21MB).
 
   const corsOrigins = resolveCorsOrigins(
     process.env.CORS_ORIGIN,

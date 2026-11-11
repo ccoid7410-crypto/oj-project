@@ -73,7 +73,10 @@ export class DeployTriggerService {
     }
   }
 
-  async trigger(userId: string, password: string): Promise<{ started: boolean }> {
+  async trigger(
+    userId: string,
+    password: string,
+  ): Promise<{ started: boolean }> {
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
     if (!user) throw new NotFoundException('유저를 찾을 수 없습니다.');
     const matches = await bcrypt.compare(password, user.passwordHash);

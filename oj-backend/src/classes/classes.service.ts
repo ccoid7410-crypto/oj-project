@@ -203,6 +203,7 @@ export class ClassesService {
             userId: { in: memberIds },
             problemId: { in: problemIds },
             status: 'ACCEPTED',
+            isVerification: false,
           },
           select: { userId: true, problemId: true },
           distinct: ['userId', 'problemId'],

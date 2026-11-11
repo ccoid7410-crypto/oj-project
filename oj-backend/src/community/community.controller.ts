@@ -45,7 +45,11 @@ export class CommunityController {
     @Query('board') board: string | undefined,
     @Req() req: OptionalAuthRequest,
   ) {
-    return this.community.listPosts(parseBoard(board), req.user?.userId, req.user?.role);
+    return this.community.listPosts(
+      parseBoard(board),
+      req.user?.userId,
+      req.user?.role,
+    );
   }
 
   // ---- 태그(보드별). 정적 경로라 :id 라우트보다 먼저 선언한다. ----
@@ -55,7 +59,11 @@ export class CommunityController {
     @Query('board') board: string | undefined,
     @Req() req: OptionalAuthRequest,
   ) {
-    return this.community.listTags(parseBoard(board), req.user?.userId, req.user?.role);
+    return this.community.listTags(
+      parseBoard(board),
+      req.user?.userId,
+      req.user?.role,
+    );
   }
 
   /**
@@ -71,8 +79,13 @@ export class CommunityController {
   // 게시글에 태그를 붙일 수 있는 사람이면(=로그인 사용자) 새 태그를 만들 수 있다.
   @UseGuards(JwtAuthGuard)
   @Post('tags')
-  createTag(@Body() dto: CreateTagDto) {
-    return this.community.createTag(dto.board, dto.name);
+  createTag(@CurrentUser() user: RequestUser, @Body() dto: CreateTagDto) {
+    return this.community.createTag(
+      dto.board,
+      dto.name,
+      user.userId,
+      user.role,
+    );
   }
 
   @UseGuards(OptionalJwtAuthGuard)
@@ -100,7 +113,7 @@ export class CommunityController {
     @CurrentUser() user: RequestUser,
     @Body() dto: VoteDto,
   ) {
-    return this.community.votePost(id, user.userId, dto.value);
+    return this.community.votePost(id, user.userId, user.role, dto.value);
   }
 
   @UseGuards(JwtAuthGuard)
@@ -113,6 +126,7 @@ export class CommunityController {
     return this.community.addComment(
       id,
       user.userId,
+      user.role,
       dto.content,
       dto.parentId,
     );
@@ -134,6 +148,11 @@ export class CommunityController {
     @CurrentUser() user: RequestUser,
     @Body() dto: VoteDto,
   ) {
-    return this.community.voteComment(commentId, user.userId, dto.value);
+    return this.community.voteComment(
+      commentId,
+      user.userId,
+      user.role,
+      dto.value,
+    );
   }
 }
